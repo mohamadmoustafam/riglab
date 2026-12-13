@@ -104,6 +104,8 @@ function applySite() {
   ].filter(Boolean);
   $("#footContact").innerHTML = lines.length ? `<b>Contact</b>${lines.join("")}` : "";
   $("#footContact").hidden = !lines.length;
+  // the "demo accounts" note under the sign-in form is only true in the offline demo
+  if ($("#demoNote")) $("#demoNote").hidden = SRV.on;
   // Dashboard link: on XAMPP every staff member goes to the real dashboard in admin/
   $("#admNav").href = SRV.php || SRV.cloud ? "admin/" : "#admin";
 }
