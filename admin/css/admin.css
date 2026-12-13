@@ -307,6 +307,10 @@ table.t .n { text-align: right; white-space: nowrap; }
   .side { position: fixed; left: 0; top: 0; z-index: 60; width: 270px; transform: translateX(-100%); transition: transform 0.25s; box-shadow: var(--shadow); }
   .app.open .side { transform: none; }
   .app.open::after { content: ""; position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 50; }
+  /* while the drawer is open, only the drawer scrolls: the page behind stays still */
+  .side { height: 100dvh; overscroll-behavior: contain; }
+  html:has(.app.open), html:has(.app.open) body { overflow: hidden; }
+  .app.open::after { touch-action: none; }
   .side .collapse { display: none; }
   .app.collapsed .side .label, .app.collapsed .side .group, .app.collapsed .brand .label { display: initial; }
   .top .menuBtn { display: grid; }

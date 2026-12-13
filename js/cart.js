@@ -31,6 +31,17 @@ function stockOk(lines) {
   );
   return Object.entries(need).every(([id, n]) => byId(id).stock >= n);
 }
+// shortOf(lines) -> the first product there is not enough stock of for these lines, or null
+function shortOf(lines) {
+  const need = {};
+  lines.forEach((c) =>
+    lineIds(c).forEach((id) => {
+      need[id] = (need[id] || 0) + c.q;
+    }),
+  );
+  const id = Object.keys(need).find((id) => !byId(id) || byId(id).stock < need[id]);
+  return id ? byId(id) || { name: "A part" } : null;
+}
 // takeStock(lines): reduces the stock after an order is placed
 function takeStock(lines) {
   lines.forEach((c) =>
@@ -233,8 +244,10 @@ $("#cview").addEventListener("click", (e) => {
     if (!cart[+d.m].q) cart.splice(+d.m, 1);
   } else if (d.p != null) {
     const c = cart[+d.p];
-    if (c.type === "part" && c.q >= byId(c.id).stock) {
-      toast("No more in stock");
+    // one more of this line: check every part it needs (a build needs 8 parts)
+    const short = shortOf(cart.map((x) => (x === c ? { ...x, q: x.q + 1 } : x)));
+    if (short) {
+      toast(short.stock > 0 ? `Only ${short.stock} × ${short.name} in stock` : `${short.name} is out of stock`);
       return;
     }
     c.q++;

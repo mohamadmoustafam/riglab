@@ -33,7 +33,7 @@ function renderBuilder() {
         checks({ ...build, [tab]: o.id }).find(
           (c) => c.s === "bad" && !base.some((d) => d.t === c.t),
         );
-      return `<button class="opt" style="animation-delay:${i * 40}ms" aria-pressed="${o.id === build[tab]}" data-id="${o.id}"><span class="ph">${pic(o)}</span><b>${esc(o.name)}</b><span class="pr">${$$(o.price)}</span><small>${esc(o.spec)}</small>${bad ? `<em>${esc(bad.t)}</em>` : ""}</button>`;
+      return `<button class="opt" style="animation-delay:${i * 40}ms" aria-pressed="${o.id === build[tab]}" data-id="${o.id}"><span class="ph">${pic(o)}</span><b>${esc(o.name)}</b><span class="pr">${$$(o.price)}</span><small>${esc(o.spec)}</small>${o.stock <= 0 ? "<em>Out of stock</em>" : bad ? `<em>${esc(bad.t)}</em>` : ""}</button>`;
     })
     .join("");
   // 3. only on the Case tab: colour, RGB colour, fans and glass options
@@ -128,6 +128,12 @@ $("#add").onclick = () => {
       const b = $("#neworderBox");
       if (b) b.scrollIntoView({ block: "start" });
     }, 120);
+    return;
+  }
+  // every part of the build must be in stock (together with what is already in the cart)
+  const short = shortOf([...cart, { type: "build", b: { ...build }, q: 1 }]);
+  if (short) {
+    toast(short.stock > 0 ? `Only ${short.stock} × ${short.name} left. Pick another part.` : `${short.name} is out of stock. Pick another part.`);
     return;
   }
   cart.push({ type: "build", b: { ...build }, look: { ...look }, q: 1 });
