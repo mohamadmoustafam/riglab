@@ -105,7 +105,7 @@ function applySite() {
   $("#footContact").innerHTML = lines.length ? `<b>Contact</b>${lines.join("")}` : "";
   $("#footContact").hidden = !lines.length;
   // Dashboard link: on XAMPP every staff member goes to the real dashboard in admin/
-  $("#admNav").href = SRV.on ? "admin/" : "#admin";
+  $("#admNav").href = SRV.php ? "admin/" : "#admin";
 }
 
 /*

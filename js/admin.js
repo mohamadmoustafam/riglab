@@ -16,7 +16,7 @@
 function renderAdmin() {
   if (!user || !user.admin) {
     $("#adview").innerHTML =
-      `<div class="auth" style="text-align:center;margin:0 auto"><h1>Admin only</h1><p class="mute">Sign in with the admin account (admin@riglab.com) to manage orders, stock and prices.</p><a class="cta" href="#login" id="adl" style="margin-top:16px">Sign in as admin</a></div>`;
+      `<div class="auth" style="text-align:center;margin:0 auto"><h1>Admin only</h1><p class="mute">Sign in with an admin account to manage orders, stock and prices.</p><a class="cta" href="#login" id="adl" style="margin-top:16px">Sign in as admin</a></div>`;
     $("#adl").onclick = () => {
       back = "admin";
     };
@@ -45,6 +45,16 @@ function renderAdmin() {
  <div class="agrid"><div class="box"><h3>Sales, last 14 days</h3><p>Daily revenue from orders</p><div class="fig" id="chart"><svg></svg></div></div>
   <div class="box"><h3>Orders</h3><p>Change a status to update the customer's account</p><div style="max-height:330px;overflow:auto"><table class="t"><tr><th>#</th><th>Customer</th><th class="n">Total</th><th>Paid</th><th>Status</th></tr>
    ${orders.map((o, i) => `<tr><td>${o.no}</td><td>${esc(o.name)}<br><small class="mute">${esc(o.phone || "")} · ${payName(o.pay)}</small></td><td class="n">${$$(o.total)}</td><td><label class="pill ${o.paid ? "on" : ""}"><input type="checkbox" data-paid="${i}" ${o.paid ? "checked" : ""} aria-label="Order ${o.no} paid">${o.paid ? "Paid" : "Unpaid"}</label></td><td><select class="ss" data-o="${i}" aria-label="Status of order ${o.no}">${["Pending", "Shipped", "Delivered", "Cancelled"].map((s) => `<option ${s === o.status ? "selected" : ""}>${s}</option>`).join("")}</select></td></tr>`).join("")}</table></div></div></div>
+ ${
+   SRV.cloud && SITE.accounts && SITE.accounts.length
+     ? `<div class="box" style="margin-top:16px"><h3>Accounts</h3><p>Everyone who signed up. New accounts appear here by themselves (live).</p><div style="max-height:300px;overflow:auto"><table class="t"><tr><th>Name</th><th>Email</th><th>Role</th><th>Phone</th><th>Joined</th></tr>${SITE.accounts
+         .map(
+           (a) =>
+             `<tr><td>${esc(a.name || "—")}</td><td>${esc(a.email)}</td><td>${a.role === "customer" ? "Customer" : a.role === "admin" ? "<b>Main Admin</b>" : esc(a.role)}</td><td>${esc(a.phone || "")}</td><td>${esc(String(a.created_at).slice(0, 10))}</td></tr>`,
+         )
+         .join("")}</table></div></div>`
+     : ""
+ }
  <div class="box" style="margin-top:16px" id="neworderBox"><h3>New customer order</h3><p>For orders taken by phone, WhatsApp or in the shop</p>
   <form class="f" id="nof" novalidate><div class="nform">
    <div class="field"><label for="nn">Customer name</label><input id="nn" autocomplete="off"></div>

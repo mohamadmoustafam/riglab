@@ -10,7 +10,8 @@
  */
 
 // SRV.on = true once api.php has answered (we are running on the PHP server)
-const SRV = { on: false };
+// SRV.php = true on XAMPP (api.php answers); SRV.cloud = true online (Supabase, see cloud.js)
+const SRV = { on: false, php: false, cloud: false };
 /*
  * api("login", {email, password}) sends a request to api.php?action=login
  * with the data as JSON, waits for the answer and returns it as an object.
@@ -18,6 +19,7 @@ const SRV = { on: false };
  * show the message to the user with try/catch or .catch().
  */
 async function api(action, data = {}) {
+  if (SRV.cloud) return cloudApi(action, data); // online version: Supabase (cloud.js)
   const r = await fetch("api.php?action=" + action, {
     method: "POST",
     headers: { "Content-Type": "application/json" },

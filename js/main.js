@@ -33,7 +33,7 @@ function updCount() {
 function updAcc() {
   $("#admNav").hidden = !(user && user.admin);
   // on XAMPP the Dashboard link opens the real dashboard (admin/), for every staff role
-  $("#admNav").href = SRV.on ? "admin/" : "#admin";
+  $("#admNav").href = SRV.php ? "admin/" : "#admin";
   $("#accBtn").textContent = user ? user.name : "Sign in";
   $("#accBtn").href = user ? "#account" : "#login";
   $("#accTab").href = user ? "#account" : "#login";
@@ -130,7 +130,7 @@ function showPage(keep) {
     pid = null;
   if (v === "neworder") return;
   // on XAMPP the dashboard is a separate app in admin/ (with roles and permissions)
-  if (v === "admin" && SRV.on) {
+  if (v === "admin" && SRV.php) {
     location.href = "admin/";
     return;
   }
@@ -215,12 +215,22 @@ async function syncServer() {
   try {
     j = await api("state");
   } catch (e) {
-    if (SRV.on) toast(e.message);
-    else loadDataFile(); // no PHP server (GitHub Pages): read data/store.json instead (live.js)
-    return;
+    if (SRV.on) return toast(e.message);
+    // no PHP server (GitHub Pages): use the online database (cloud.js)...
+    if (window.supabase) {
+      SRV.cloud = true;
+      try {
+        j = await api("state");
+      } catch (e2) {
+        SRV.cloud = false;
+      }
+    }
+    // ...or, if that cannot be reached either, the data file data/store.json (live.js)
+    if (!SRV.cloud) return loadDataFile();
   }
-  if (!j.server) return loadDataFile();
+  if (!j || !j.server) return loadDataFile();
   SRV.on = true;
+  SRV.php = !j.cloud;
   // the first time, the MySQL products table is empty: send our catalogue, then ask again
   if (!j.items.some((p) => !p.custom)) {
     await api("seed", {
@@ -261,6 +271,7 @@ async function syncServer() {
   SITE.content = j.content || {};
   SITE.cats = j.categories || [];
   applySite();
+  if (SRV.cloud) goLive(); // live updates: new orders, accounts, stock (cloud.js)
   cart = cart.filter((c) => c.type === "build" || byId(c.id));
   save();
   updCount();
@@ -268,13 +279,6 @@ async function syncServer() {
   route(true);
 }
 syncServer();
-// 5. after the intro, render the 3D product pictures (only used if a photo is missing).
-//    It is heavy work, so it waits until the logo animation is over.
-window.introDone.then(() =>
-  setTimeout(() => {
-    if (window.THREE) {
-      renderThumbs();
-      route(true);
-    }
-  }, 1200),
-);
+// 5. the 3D product pictures (renderThumbs) are only made if a photo is missing:
+//    see the "error" listener in drawings.js. Every product has a photo, so normally
+//    this heavy work never runs and the 3D PC builds itself smoothly.

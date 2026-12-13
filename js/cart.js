@@ -84,7 +84,7 @@ function renderCart() {
   const form = !user
     ? `<p class="mute">Sign in to check out.</p><a class="cta wide" href="#login" id="goLogin">Sign in to continue</a>`
     : user.admin
-      ? `<div class="info"><b>You're signed in as staff.</b><p style="margin:6px 0 12px">Staff don't check out for themselves. Create an order for a customer, with their name, phone and address, from the dashboard.</p><a class="cta wide" href="${SRV.on ? "admin/#/orders" : "#admin"}">Open the dashboard</a></div>`
+      ? `<div class="info"><b>You're signed in as staff.</b><p style="margin:6px 0 12px">Staff don't check out for themselves. Create an order for a customer, with their name, phone and address, from the dashboard.</p><a class="cta wide" href="${SRV.php ? "admin/#/orders" : "#admin"}">Open the dashboard</a></div>`
       : `<form class="f" id="cof" novalidate>
      <div class="field"><label for="cn">Full name</label><input id="cn" value="${esc(user.name)}" autocomplete="name"></div>
      <div class="field"><label for="cp">Phone</label><input id="cp" type="tel" autocomplete="tel" placeholder="03 123 456"></div>
@@ -101,7 +101,7 @@ function renderCart() {
     })
     .join("")}</div>
   <div class="box"><h3>Checkout</h3><div class="tots"><div><span>Subtotal</span><span>${$$(s)}</span></div><div><span>Delivery</span><span>${ship ? $$(ship) : "Free"}</span></div>${d ? `<div class="disc"><span>Discount (${esc(SITE.coupon.code)})</span><span>−${$$(d)}</span></div>` : ""}<div class="big"><span>Total</span><span>${$$(tot)}</span></div></div>
-   ${SRV.on && user && !user.admin ? `<div class="coupon"><input id="cpn" placeholder="Discount code" value="${esc(SITE.coupon ? SITE.coupon.code : "")}" aria-label="Discount code"><button class="ghost" id="cpnBtn" type="button">${SITE.coupon ? "Remove" : "Apply"}</button></div>` : ""}
+   ${SRV.php && user && !user.admin ? `<div class="coupon"><input id="cpn" placeholder="Discount code" value="${esc(SITE.coupon ? SITE.coupon.code : "")}" aria-label="Discount code"><button class="ghost" id="cpnBtn" type="button">${SITE.coupon ? "Remove" : "Apply"}</button></div>` : ""}
    ${form}<p class="note">Free delivery on orders over ${$$(SITE.settings.free_shipping_over)}.</p></div></div>`;
   // coupon: the server checks the code and the minimum order, and returns the discount
   const cb = $("#cpnBtn");

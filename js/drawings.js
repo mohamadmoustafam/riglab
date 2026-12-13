@@ -43,6 +43,7 @@ function glyph(k) {
 }
 // THUMB[id] = picture rendered from the 3D model, filled by renderThumbs() in scene3d.js
 const THUMB = {};
+let thumbsAsked = false; // true once renderThumbs() has been asked for
 /*
  * pic(product) -> the <img> HTML for a product.
  * Admin-added products use the photo he uploaded (o.img), catalogue products
@@ -70,6 +71,14 @@ document.addEventListener(
     const img = e.target;
     if (!(img instanceof HTMLImageElement) || !img.classList.contains("photo")) return;
     const id = img.dataset.id;
+    // first missing photo: make the 3D pictures once, when the browser is idle
+    if (!thumbsAsked && window.THREE && typeof renderThumbs === "function") {
+      thumbsAsked = true;
+      (window.requestIdleCallback || setTimeout)(() => {
+        renderThumbs();
+        route(true);
+      }, { timeout: 4000 });
+    }
     if (!img.dataset.fallback && THUMB[id]) {
       img.dataset.fallback = "1"; // remember we already tried, to avoid a loop
       img.src = THUMB[id];
