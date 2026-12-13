@@ -4,3 +4,5 @@ uploads/
 .vscode/
 .DS_Store
 Thumbs.db
+# database password on a real hosting (never upload it)
+config.php

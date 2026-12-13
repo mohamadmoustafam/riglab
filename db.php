@@ -13,6 +13,13 @@ $DB_HOST = '127.0.0.1';
 $DB_USER = 'root';
 $DB_PASS = '';
 $DB_NAME = 'riglab';
+/*
+ * ON A REAL HOSTING (InfinityFree...): the hosting gives you its own MySQL server,
+ * user, password and database name. Put them in a file "config.php" next to this
+ * one (it is NOT uploaded to GitHub, so the password stays private):
+ *   <?php $DB_HOST = 'sqlXXX.infinityfree.com'; $DB_USER = 'if0_...'; $DB_PASS = '...'; $DB_NAME = 'if0_..._riglab';
+ */
+if (is_file(__DIR__ . '/config.php')) require __DIR__ . '/config.php';
 
 // Make mysqli throw exceptions on errors, so we can catch them with try/catch
 mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
@@ -24,7 +31,11 @@ try {
   die(json_encode(['error' => 'Cannot connect to MySQL. Start MySQL in the XAMPP Control Panel.']));
 }
 $db->set_charset('utf8mb4');
-$db->query("CREATE DATABASE IF NOT EXISTS `$DB_NAME` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
+// On XAMPP we can create the database ourselves. On a hosting it already exists
+// (made in the hosting panel) and creating databases is not allowed, so we skip it.
+try {
+  $db->query("CREATE DATABASE IF NOT EXISTS `$DB_NAME` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
+} catch (mysqli_sql_exception $e) {}
 $db->select_db($DB_NAME);
 
 /* ------------------------------------------------------------------
