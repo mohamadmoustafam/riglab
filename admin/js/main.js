@@ -198,10 +198,12 @@ function drawMe() {
     $("#page").innerHTML = emptyHtml(e.message, "alert");
     return;
   }
-  if (!ME.user) return location.reload(); // session ended -> index.php shows the sign-in page
+  // not signed in as staff: XAMPP -> index.php sends to the sign-in page; online -> go there directly
+  if (!ME.user) return CLOUD ? (location.href = "../#login") : location.reload();
   drawMe();
   buildNav();
   route();
   refreshBell();
   setInterval(refreshBell, 30000); // check for new notifications every 30 seconds
+  if (CLOUD) cloudLive(); // online: new orders and accounts appear by themselves (cloud.js)
 })();

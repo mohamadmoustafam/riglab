@@ -232,7 +232,7 @@ $("#authf").addEventListener("submit", async (e) => {
     b.disabled = false;
     setMode("in");
     // staff (Main Admin, Co-Admin, Host) go to the dashboard, customers stay in the shop
-  if (user.admin && SRV.php) location.href = "admin/";
+  if (user.admin && (SRV.php || SRV.cloud)) location.href = "admin/";
   else location.hash = user.admin && back === "account" ? "admin" : back;
     return;
   }
@@ -278,7 +278,7 @@ $("#authf").addEventListener("submit", async (e) => {
   b.disabled = false;
   setMode("in");
   // staff (Main Admin, Co-Admin, Host) go to the dashboard, customers stay in the shop
-  if (user.admin && SRV.php) location.href = "admin/";
+  if (user.admin && (SRV.php || SRV.cloud)) location.href = "admin/";
   else location.hash = user.admin && back === "account" ? "admin" : back;
 });
 // renderLogin(): the floating product cards on the left side of the sign-in page

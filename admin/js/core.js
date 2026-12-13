@@ -30,6 +30,7 @@ const PAGES = {};
 
 /* ---------- talking to the server ---------- */
 async function api(action, data = {}) {
+  if (typeof CLOUD !== "undefined" && CLOUD) return cloudCall(action, data); // online version (cloud.js)
   const res = await fetch("api.php?action=" + action, {
     method: "POST",
     headers: { "Content-Type": "application/json", "X-CSRF": ME.csrf },

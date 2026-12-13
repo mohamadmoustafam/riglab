@@ -33,7 +33,7 @@ function updCount() {
 function updAcc() {
   $("#admNav").hidden = !(user && user.admin);
   // on XAMPP the Dashboard link opens the real dashboard (admin/), for every staff role
-  $("#admNav").href = SRV.php ? "admin/" : "#admin";
+  $("#admNav").href = SRV.php || SRV.cloud ? "admin/" : "#admin";
   $("#accBtn").textContent = user ? user.name : "Sign in";
   $("#accBtn").href = user ? "#account" : "#login";
   $("#accTab").href = user ? "#account" : "#login";
@@ -130,7 +130,7 @@ function showPage(keep) {
     pid = null;
   if (v === "neworder") return;
   // on XAMPP the dashboard is a separate app in admin/ (with roles and permissions)
-  if (v === "admin" && SRV.php) {
+  if (v === "admin" && (SRV.php || SRV.cloud)) {
     location.href = "admin/";
     return;
   }

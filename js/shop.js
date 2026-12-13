@@ -82,7 +82,7 @@ const isAdm = () => !!(user && user.admin);
  * For customers we refuse to add more than what is in stock.
  */
 function addPart(id, q) {
-  if (isAdm() && SRV.php) {
+  if (isAdm() && (SRV.php || SRV.cloud)) {
     toast("Create customer orders from the Dashboard");
     return;
   }

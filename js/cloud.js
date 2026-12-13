@@ -160,7 +160,7 @@ async function cloudApi(action, d = {}) {
       return { ok: true };
     // the database checks prices and stock and takes the stock (place_order in schema.sql)
     case "order_create": {
-      const row = ok(await sb.rpc("place_order", { o: d.order, parts: d.parts, kits: d.kits || 0 }));
+      const row = ok(await sb.rpc("place_order", { o: d.order, parts: d.parts, kits: d.kits || 0, coupon: d.coupon || "" }));
       return { order: mapOrder(Array.isArray(row) ? row[0] : row) };
     }
     case "order_update": {
@@ -206,7 +206,7 @@ async function cloudApi(action, d = {}) {
       ok(await sb.from("products").delete().eq("id", d.id));
       return { ok: true };
     case "coupon_check":
-      throw new Error("Discount codes work in the XAMPP version of the shop.");
+      return ok(await sb.rpc("check_coupon", { p_code: d.code, parts: d.parts, kits: d.kits || 0 }));
     default:
       throw new Error("This is not available in the online version.");
   }

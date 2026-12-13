@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+  <!--
+    app.html - the dashboard page (shown by index.php only to signed-in staff).
+    This file is the frame: sidebar, top bar and an empty <main id="page">.
+    Each section (Products, Orders...) is drawn into #page by its own file in js/pages/.
+  -->
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>RigLab Admin</title>
+    <link rel="icon" type="image/png" href="../img/brand/favicon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="css/admin.css" />
+    <!-- the RigLab logo is drawn in code: logoSvg() in the shop's js/intro.js -->
+    <script src="../js/intro.js"></script>
+  </head>
+  <body>
+    <div class="app" id="app">
+      <!-- SIDEBAR: the links are added by js/core.js, only for the sections this user may open -->
+      <aside class="side" id="side">
+        <a class="brand" href="#/dashboard"><span class="logo" id="brandLogo"><span class="mark"></span></span><span class="label" id="brandName">RigLab</span></a>
+        <nav id="nav" aria-label="Dashboard sections"></nav>
+        <button class="collapse" id="collapseBtn" type="button" aria-label="Collapse the sidebar">
+          <svg class="svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 6l-6 6 6 6" /></svg>
+          <span class="label">Collapse</span>
+        </button>
+      </aside>
+
+      <div class="main">
+        <!-- TOP BAR: menu (phone), search, theme, notifications, profile -->
+        <header class="top">
+          <button class="iconBtn menuBtn" id="menuBtn" type="button" aria-label="Open the menu">
+            <svg class="svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+          </button>
+          <div class="search">
+            <svg class="svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
+            <input type="search" id="globalSearch" placeholder="Search products, orders, customers…" autocomplete="off" aria-label="Search" />
+            <div class="results hidden" id="searchResults"></div>
+          </div>
+          <div class="grow"></div>
+          <button class="iconBtn" id="themeBtn" type="button" aria-label="Switch light / dark mode"></button>
+          <div class="wrapRel" id="bellWrap">
+            <button class="iconBtn" id="bellBtn" type="button" aria-label="Notifications">
+              <svg class="svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8" /><path d="M10 21a2 2 0 0 0 4 0" /></svg>
+              <span class="dot hidden" id="bellDot">0</span>
+            </button>
+          </div>
+          <div class="wrapRel" id="profileWrap">
+            <button class="profileBtn" id="profileBtn" type="button" aria-label="Profile menu">
+              <span class="avatar" id="meAvatar"></span>
+              <span class="who"><b id="meName"></b><small id="meRole"></small></span>
+            </button>
+          </div>
+        </header>
+
+        <!-- THE CURRENT SECTION IS DRAWN HERE -->
+        <main class="content" id="page"></main>
+      </div>
+    </div>
+    <div class="toasts" id="toasts" aria-live="polite"></div>
+
+    <!-- charts (Chart.js) from the internet; the export libraries load only when needed -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
+
+    <!-- our scripts: core first (shared tools), then one file per section, then main.js starts everything -->
+    <!-- ONLINE VERSION (GitHub Pages): no PHP here, the dashboard uses the online database (Supabase).
+         On XAMPP, Apache opens index.php first, which serves app.html (the PHP version). -->
+    <script>window.RIGLAB_CLOUD = true;</script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+    <script src="js/core.js"></script>
+    <script src="js/cloud.js"></script>
+    <script src="js/ui.js"></script>
+    <script src="js/pages/dashboard.js"></script>
+    <script src="js/pages/products.js"></script>
+    <script src="js/pages/categories.js"></script>
+    <script src="js/pages/orders.js"></script>
+    <script src="js/pages/customers.js"></script>
+    <script src="js/pages/inventory.js"></script>
+    <script src="js/pages/coupons.js"></script>
+    <script src="js/pages/reports.js"></script>
+    <script src="js/pages/content.js"></script>
+    <script src="js/pages/notifications.js"></script>
+    <script src="js/pages/staff.js"></script>
+    <script src="js/pages/activity.js"></script>
+    <script src="js/pages/settings.js"></script>
+    <script src="js/pages/profile.js"></script>
+    <script src="js/ink.js"></script>
+    <script src="js/main.js"></script>
+  </body>
+</html>
