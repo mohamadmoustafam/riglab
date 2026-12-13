@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <!-- invite.html - a new staff member chooses their password from the invitation link -->
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Join the team · RigLab Admin</title>
+    <link rel="icon" type="image/png" href="../img/brand/favicon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="css/admin.css" />
+    <!-- the RigLab logo is drawn in code: logoSvg() in the shop's js/intro.js -->
+    <script src="../js/intro.js"></script>
+  </head>
+  <body>
+    <main class="authPage">
+      <form class="authCard form" id="inviteForm" novalidate>
+        <div class="brand"><span class="logo"><span class="mark"></span></span><span class="label">RigLab Admin</span></div>
+        <div>
+          <h1 id="title">Checking your invitation…</h1>
+          <p id="sub"></p>
+        </div>
+        <label class="field"><span>Choose a password</span><input type="password" id="pw1" autocomplete="new-password" /></label>
+        <label class="field"><span>Type it again</span><input type="password" id="pw2" autocomplete="new-password" /></label>
+        <p class="err" id="err" role="alert"></p>
+        <button class="btn" id="go" disabled>Create my account</button>
+      </form>
+    </main>
+    <script src="js/invite.js"></script>
+  </body>
+</html>

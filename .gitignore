@@ -1,0 +1,6 @@
+# pictures uploaded from the dashboard (each computer has its own)
+uploads/
+# editor / system files
+.vscode/
+.DS_Store
+Thumbs.db
