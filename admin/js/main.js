@@ -40,12 +40,33 @@ $("#collapseBtn").onclick = () => {
   $("#app").classList.toggle("collapsed");
   localStorage.setItem("riglab-admin-collapsed", $("#app").classList.contains("collapsed") ? "1" : "");
 };
-$("#menuBtn").onclick = () => $("#app").classList.add("open");
-// on phones: close the drawer when a link is chosen or the dark area is clicked
+/*
+ * Phone menu (drawer). While it is open the page behind must NOT scroll.
+ * Phones ignore "overflow: hidden" on the page, so we pin the page in place:
+ * position: fixed at the current scroll position, and put it back on close.
+ */
+let lockedY = 0;
+function openDrawer() {
+  if ($("#app").classList.contains("open")) return;
+  lockedY = scrollY;
+  Object.assign(document.body.style, { position: "fixed", top: -lockedY + "px", left: "0", right: "0" });
+  $("#app").classList.add("open");
+}
+function closeDrawer() {
+  if (!$("#app").classList.contains("open")) return;
+  $("#app").classList.remove("open");
+  Object.assign(document.body.style, { position: "", top: "", left: "", right: "" });
+  scrollTo(0, lockedY);
+}
+$("#menuBtn").onclick = openDrawer;
+// close the drawer when a link is chosen or the dark area is clicked
 document.addEventListener("click", (e) => {
-  if ($("#app").classList.contains("open") && (e.target.closest("#nav a") || (!e.target.closest("#side") && !e.target.closest("#menuBtn"))))
-    $("#app").classList.remove("open");
+  if ($("#app").classList.contains("open") && (e.target.closest("#nav a") || (!e.target.closest("#side") && !e.target.closest("#menuBtn")))) closeDrawer();
 });
+// the dark area behind the drawer: dragging on it does nothing
+document.addEventListener("touchmove", (e) => {
+  if ($("#app").classList.contains("open") && !e.target.closest("#side")) e.preventDefault();
+}, { passive: false });
 
 /* ---------- light / dark theme ---------- */
 function setTheme(t) {
