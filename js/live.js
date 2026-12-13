@@ -129,3 +129,113 @@ $("#featGrid").addEventListener("click", (e) => {
   const b = e.target.closest("[data-add]");
   if (b) addPart(b.dataset.add, 1);
 });
+
+/*
+ * ------------------------------------------------------------------
+ * THE DATA FILE: data/store.json
+ * ------------------------------------------------------------------
+ * When there is no PHP server (the site on GitHub Pages, or on Claude), the shop
+ * reads its data from the file data/store.json in the project: prices, sale
+ * prices, stock, photos, the Featured / Best seller / New labels, categories,
+ * store settings and website content. Everyone who opens the site gets this data.
+ *
+ * Changes made in the browser (the admin dashboard on this site) are saved in that
+ * browser. To give them to everybody: Admin dashboard -> "Save data file", then
+ * upload the downloaded store.json to the data/ folder on GitHub.
+ *
+ * "version" in the file: when a NEW file is published, its prices and stock replace
+ * what this browser had saved. Until then, this browser keeps its own changes.
+ */
+async function loadDataFile() {
+  let d;
+  try {
+    const r = await fetch("data/store.json", { cache: "no-store" });
+    if (!r.ok) return;
+    d = await r.json();
+  } catch (e) {
+    return; // no file (or opened from the computer without a server): keep the built-in catalogue
+  }
+  let seen = null;
+  try {
+    seen = localStorage.getItem("riglab-data-version");
+  } catch (e) {}
+  const fresh = seen !== String(d.version); // a file this browser has not used yet
+  (d.items || []).forEach((p) => {
+    let o = byId(p.id);
+    if (!o) {
+      if (!p.custom) return;
+      o = { ...p, custom: true }; // a product added by the admin
+      ITEMS.push(o);
+    }
+    // labels and pictures always come from the file
+    Object.assign(o, {
+      regular: p.regular,
+      onSale: p.onSale,
+      active: p.active,
+      featured: p.featured,
+      best: p.best,
+      isNew: p.isNew,
+      description: p.description || "",
+      img: p.img || o.img || "",
+    });
+    // price and stock: from the file when it is new, otherwise keep this browser's changes
+    if (fresh) {
+      o.price = p.price;
+      o.stock = p.stock;
+    }
+  });
+  SITE.settings = { ...SITE.settings, ...(d.settings || {}) };
+  SITE.content = d.content || {};
+  SITE.cats = d.categories || [];
+  if (fresh) {
+    try {
+      localStorage.setItem("riglab-data-version", String(d.version));
+    } catch (e) {}
+    save();
+    saveCustom();
+  }
+  applySite();
+  updCount();
+  route(true);
+}
+
+/*
+ * exportDataFile(): downloads a new store.json with everything the dashboard can
+ * change on this site (products, prices, stock, labels, settings, content).
+ * Orders are NOT put in the file: the GitHub project is public, and orders hold
+ * customers' names, phone numbers and addresses.
+ */
+function exportDataFile() {
+  const data = {
+    version: Math.floor(Date.now() / 1000),
+    note: "RigLab data file. The site reads it when there is no PHP server (GitHub Pages). Make a new one from the dashboard: Save data file.",
+    items: ITEMS.map((o) => ({
+      id: o.id,
+      k: o.k,
+      name: o.name,
+      spec: o.spec || "",
+      description: o.description || "",
+      price: o.price,
+      regular: o.regular && o.regular > o.price ? o.regular : o.price,
+      onSale: !!(o.regular && o.regular > o.price),
+      stock: o.stock,
+      img: o.img || "",
+      images: o.images || [],
+      custom: !!o.custom,
+      active: o.active !== false,
+      featured: !!o.featured,
+      best: !!o.best,
+      isNew: !!o.isNew,
+    })),
+    categories: SITE.cats,
+    settings: SITE.settings,
+    content: SITE.content,
+  };
+  const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], { type: "application/json" }));
+  const a = Object.assign(document.createElement("a"), { href: url, download: "store.json" });
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+  toast("store.json downloaded. Upload it to the data folder on GitHub.");
+}

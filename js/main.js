@@ -216,9 +216,10 @@ async function syncServer() {
     j = await api("state");
   } catch (e) {
     if (SRV.on) toast(e.message);
+    else loadDataFile(); // no PHP server (GitHub Pages): read data/store.json instead (live.js)
     return;
   }
-  if (!j.server) return;
+  if (!j.server) return loadDataFile();
   SRV.on = true;
   // the first time, the MySQL products table is empty: send our catalogue, then ask again
   if (!j.items.some((p) => !p.custom)) {

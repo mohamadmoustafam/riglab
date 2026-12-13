@@ -30,7 +30,7 @@ function renderAdmin() {
   const dsum = draft.reduce((s, c) => s + lineInfo(c).price * c.q, 0);
   // the whole dashboard HTML (each section is one template string below)
   $("#adview").innerHTML =
-    `<div class="rowhead"><div><h1>Admin dashboard</h1><p>${pend} orders waiting to ship · ${low.length} parts running low</p></div><a class="cta" href="#neworder" id="jumpNew">+ New customer order</a></div>
+    `<div class="rowhead"><div><h1>Admin dashboard</h1><p>${pend} orders waiting to ship · ${low.length} parts running low</p></div><div class="btns"><button class="ghost" id="expData" title="Download store.json with the products, prices, stock and settings, to upload to the data folder on GitHub">Save data file</button><a class="cta" href="#neworder" id="jumpNew">+ New customer order</a></div></div>
  <div class="kpis">${[
    ["Revenue", $$(rev)],
    ["Orders", orders.length],
@@ -271,6 +271,8 @@ function renderAdmin() {
     save();
     done2();
   });
+  // "Save data file": downloads data/store.json for GitHub (exportDataFile() is in live.js)
+  $("#expData").onclick = exportDataFile;
   // the "+ New customer order" button scrolls down to the form
   $("#jumpNew").onclick = (e) => {
     e.preventDefault();
