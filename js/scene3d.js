@@ -975,7 +975,8 @@ function init3D() {
    *   (RGB strips, fan rings) bleed a soft glow around them, GammaCorrection fixes the colours.
    */
   let FX = null;
-  if (THREE.EffectComposer && THREE.UnrealBloomPass) {
+  // only on WebGL2 (almost every phone/PC from the last years); older phones simply skip the glow
+  if (THREE.EffectComposer && THREE.UnrealBloomPass && R.capabilities.isWebGL2) {
     // HalfFloat = high precision image, so dark colours do not get blocky/banded
     FX = new THREE.EffectComposer(
       R,
