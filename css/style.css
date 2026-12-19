@@ -940,18 +940,10 @@ body.introing {
   border-radius: 26px;
   overflow: hidden;
   border: 1px solid var(--line);
-  background:
-    radial-gradient(ellipse 70% 60% at 50% 45%, var(--glow), transparent 70%),
-    radial-gradient(ellipse at 45% 38%, var(--hi), var(--panel) 75%);
+  /* dark photo studio (same in light and night mode), the 3D scene draws on top of it */
+  background: radial-gradient(ellipse at 50% 40%, #2b2f37, #08090b 75%);
+  color-scheme: dark;
   box-shadow: var(--shadow);
-}
-.stage::after {
-  content: "";
-  position: absolute;
-  inset: auto 0 0 0;
-  height: 30%;
-  background: linear-gradient(transparent, color-mix(in srgb, var(--panel) 60%, transparent));
-  pointer-events: none;
 }
 .stage canvas {
   position: absolute;
@@ -3074,4 +3066,20 @@ html:not(.hasvt)[data-dir="back"] [data-view].on {
   top: 0;
   white-space: pre;
   will-change: transform;
+}
+/* the rainbow RGB swatch: a gradient cannot be used in box-shadow, so its ring gets a fixed colour */
+.sw button[data-r="rainbow"][aria-pressed="true"] {
+  box-shadow:
+    0 0 0 3px var(--surf),
+    0 0 0 5px #a855f7;
+}
+/* text on the dark 3D stage */
+.stage .hint {
+  color: #9aa3b2;
+}
+.stage .live span {
+  color: #9aa3b2;
+}
+.stage .live strong {
+  color: #f2f5fa;
 }

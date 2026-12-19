@@ -548,7 +548,7 @@ const payName = (id) => (PAY.find((p) => p.id === id) || PAY[0]).name;
  */
 const COLORS = [
   ["black", "Black", 0x1c1e22, "#1c1e22"],
-  ["white", "White", 0xb4b8bf, "#e6e7ea"],
+  ["white", "White", 0x9ea2a9, "#e6e7ea"],
   ["gun", "Gunmetal", 0x4a4f57, "#4a4f57"],
   ["sand", "Sand", 0xa89a83, "#c9bba3"],
   ["red", "Racing red", 0x9b1c1c, "#9b1c1c"],
@@ -562,6 +562,8 @@ const RGBS = [
   ["green", 0x22c55e, "#22c55e"],
   ["pink", 0xf43f5e, "#f43f5e"],
   ["white", 0xf5f5f5, "#f5f5f5"],
+  // rainbow = the colour keeps cycling through every hue (scene3d.js changes it every frame)
+  ["rainbow", 0xff3cac, "conic-gradient(#ff3b3b, #ffd23b, #3bff6e, #3bd8ff, #7a3bff, #ff3bd5, #ff3b3b)"],
 ];
 // QUOTES = the quotes that rotate on the home page and the sign-in page
 const QUOTES = [

@@ -41,13 +41,16 @@ const M = (color, o = {}) => {
   return new THREE.MeshStandardMaterial({
     roughness: 0.5,
     metalness: 0.3,
+    envMapIntensity: 0.55, // how much it reflects the studio around it (lower = more contrast)
     ...o,
     color: LIN(color),
   });
 };
 const MET = (color, r = 0.28) => M(color, { metalness: 0.9, roughness: r });
 const EM = (i = 1) => {
-  const m = M(RGB, { emissive: RGB, emissiveIntensity: i });
+  // the surface itself is dark; all its colour comes from the glow, so the colour stays
+  // strong instead of turning white (the bloom then adds the soft halo around it)
+  const m = M(0x0b0c0e, { emissive: RGB, emissiveIntensity: i * 1.25, roughness: 0.4 });
   m.userData.rgb = 1;
   return m;
 };
@@ -81,35 +84,75 @@ function cyl(r, h, m, x, y, z, p, rx = 0, rz = 0) {
  * The blades are in their own group "rot" marked userData.spin, which the render
  * loop rotates every frame so the fans really spin.
  */
-function fan(r, ring = true) {
+function fan(r, ring = true, frame = true) {
   const g = new THREE.Group(),
     rot = new THREE.Group();
   rot.userData.spin = true;
   g.add(rot);
-  g.add(new THREE.Mesh(new THREE.TorusGeometry(r, r * 0.07, 10, 48), ring ? EM() : M(0x2a2c31)));
-  const fr = new THREE.Mesh(new THREE.TorusGeometry(r * 1.05, r * 0.035, 6, 48), M(0x15161a));
+  g.add(new THREE.Mesh(new THREE.TorusGeometry(r, r * 0.06, 12, 64), ring ? EM(1.6) : M(0x2a2c31)));
+  const fr = new THREE.Mesh(
+    new THREE.TorusGeometry(r * 1.06, r * 0.045, 8, 64),
+    M(0x121317, { roughness: 0.55 }),
+  );
   fr.position.z = -0.005;
   g.add(fr);
-  // 9 blades, each tilted (rotation.x) and spaced evenly around the centre
+  // the square fan frame with its 4 corner screws, like a real 120 mm fan
+  const fm = M(0x15161a, { roughness: 0.6 }),
+    s2 = r * 1.12;
+  if (frame) for (const [w, h, x, y] of [
+    [s2 * 2, r * 0.07, 0, s2],
+    [s2 * 2, r * 0.07, 0, -s2],
+    [r * 0.07, s2 * 2, s2, 0],
+    [r * 0.07, s2 * 2, -s2, 0],
+  ])
+    box(w, h, r * 0.22, fm, x, y, -0.012, g);
+  for (const [x, y] of [
+    [1, 1],
+    [1, -1],
+    [-1, 1],
+    [-1, -1],
+  ])
+    if (frame) cyl(r * 0.05, r * 0.24, MET(0x8a8e95, 0.3), x * s2 * 0.93, y * s2 * 0.93, -0.012, g, Math.PI / 2);
+  /*
+   * one blade = a curved "swept" outline (like a real fan blade), extruded very thin,
+   * then tilted (pitch) and copied 9 times around the hub.
+   * RGB fans have frosted, see-through blades that catch the light; plain fans are dark grey.
+   */
+  const sh = new THREE.Shape(),
+    a = r * 0.26,
+    e = r * 0.97;
+  sh.moveTo(a, -r * 0.1);
+  sh.quadraticCurveTo(r * 0.62, -r * 0.2, e, r * 0.02);
+  sh.quadraticCurveTo(r * 0.92, r * 0.28, r * 0.7, r * 0.34);
+  sh.quadraticCurveTo(r * 0.45, r * 0.3, a, r * 0.14);
+  sh.closePath();
+  const bg = new THREE.ExtrudeGeometry(sh, { depth: 0.004, bevelEnabled: false, curveSegments: 10 }),
+    bm = ring
+      ? M(0xe8ecf3, {
+          roughness: 0.35,
+          metalness: 0,
+          transparent: true,
+          opacity: 0.62,
+          emissive: RGB,
+          emissiveIntensity: 0.35,
+        })
+      : M(0x2b2e34, { roughness: 0.55, metalness: 0.15 });
+  if (ring) bm.userData.rgbE = 1; // only its glow follows the RGB colour, the blade stays white
   for (let i = 0; i < 9; i++) {
     const p = new THREE.Group(),
-      b = new THREE.Mesh(
-        new THREE.BoxGeometry(r * 0.72, r * 0.27, 0.008),
-        M(0x24272c, { roughness: 0.6, transparent: ring, opacity: ring ? 0.92 : 1 }),
-      );
-    b.position.x = r * 0.52;
-    b.rotation.x = 0.55;
+      b = new THREE.Mesh(bg, bm);
+    b.rotation.x = 0.42; // blade pitch
     p.rotation.z = (i / 9) * Math.PI * 2;
     p.add(b);
     rot.add(p);
   }
   rot.add(
     new THREE.Mesh(
-      new THREE.CylinderGeometry(r * 0.28, r * 0.28, 0.03, 24).rotateX(Math.PI / 2),
-      M(0x18191c),
+      new THREE.CylinderGeometry(r * 0.27, r * 0.29, 0.03, 32).rotateX(Math.PI / 2),
+      M(0x18191c, { roughness: 0.4 }),
     ),
   );
-  const cap = new THREE.Mesh(new THREE.CircleGeometry(r * 0.15, 20), EM(0.7));
+  const cap = new THREE.Mesh(new THREE.CircleGeometry(r * 0.17, 32), ring ? EM(0.9) : MET(0x3a3d44, 0.3));
   cap.position.z = 0.017;
   rot.add(cap);
   return g;
@@ -566,7 +609,7 @@ const MAKE = {
     const n = L > 0.95 ? 3 : 2;
     for (let i = 0; i < n; i++) {
       const w = new THREE.Group(),
-        f = fan(0.11, hi);
+        f = fan(0.11, hi, false); // GPU fans have no square frame
       w.rotation.x = Math.PI / 2;
       w.add(f);
       w.position.set(-0.29, 0.012, -0.95 + (L * (i + 0.5)) / n);
@@ -658,16 +701,37 @@ function init3D() {
     R = new THREE.WebGLRenderer({ canvas: c, antialias: true, alpha: true });
   R.setPixelRatio(Math.min(devicePixelRatio, 2));
   R.outputEncoding = THREE.sRGBEncoding;
+  // ACES tone mapping = the "film" look of real cameras: bright lights roll off softly instead of clipping
+  R.toneMapping = THREE.ACESFilmicToneMapping;
   R.toneMappingExposure = 1;
+  // real shadows (soft edges)
+  R.shadowMap.enabled = true;
+  R.shadowMap.type = THREE.PCFSoftShadowMap;
   const S = new THREE.Scene(),
     C = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
   C.position.set(4.3, 1.45, 3.5);
   S.environment = envFor(R);
+  // dark photo-studio background: a soft spotlight in the middle fading to almost black,
+  // and fog so the floor grid fades away into the distance
+  const bgc = document.createElement("canvas");
+  bgc.width = bgc.height = 512;
+  const bx = bgc.getContext("2d"),
+    grd = bx.createRadialGradient(256, 210, 10, 256, 256, 360);
+  grd.addColorStop(0, "#2b2f37");
+  grd.addColorStop(0.55, "#15171c");
+  grd.addColorStop(1, "#08090b");
+  bx.fillStyle = grd;
+  bx.fillRect(0, 0, 512, 512);
+  const bgt = new THREE.CanvasTexture(bgc);
+  bgt.encoding = THREE.sRGBEncoding;
+  S.background = bgt;
+  S.fog = new THREE.Fog(0x0d0e11, 7, 16);
   const O = new THREE.OrbitControls(C, c);
   O.enableDamping = true;
   O.enablePan = false;
   O.minDistance = 2;
   O.maxDistance = 10;
+  O.maxPolarAngle = Math.PI / 2 - 0.04; // never look from under the floor
   O.target.set(-0.22, 0, -0.05);
   // the PC turns slowly by itself until the user drags it
   O.autoRotate = !RM;
@@ -675,27 +739,87 @@ function init3D() {
   O.addEventListener("start", () => {
     O.autoRotate = false;
   });
-  // lights: soft light from above, a main light (d), a light in the RGB colour (glow) and a fill light inside the case
-  S.add(new THREE.HemisphereLight(0xffffff, 0x4a4e55, 0.55));
-  const d = new THREE.DirectionalLight(0xffffff, 0.9);
-  d.position.set(4, 6, 5);
-  S.add(d);
-  const glow = new THREE.PointLight(RGB, 0.6, 3.5);
+  /*
+   * LIGHTS (like a product photo studio)
+   *   key  = the main soft spotlight from above-front, the only one that casts shadows
+   *   rim  = a cool light from behind that outlines the edges of the case
+   *   glow, top, low = 3 lights in the RGB colour INSIDE the case, so the RGB colour
+   *          spills over the motherboard, the card and the case walls like in a real PC
+   *   fill = a weak white light inside so the parts are never pitch black
+   */
+  S.add(new THREE.HemisphereLight(0xffffff, 0x202226, 0.2));
+  const key = new THREE.SpotLight(0xffffff, 1.05, 22, 0.55, 0.85, 1);
+  key.position.set(3.2, 6.5, 4.5);
+  key.target.position.set(-0.1, -0.6, 0);
+  key.castShadow = true;
+  key.shadow.mapSize.set(1024, 1024);
+  key.shadow.bias = -0.0004;
+  key.shadow.normalBias = 0.02;
+  key.shadow.radius = 4;
+  S.add(key, key.target);
+  const rim = new THREE.DirectionalLight(0xd6e0ff, 0.4);
+  rim.position.set(-5, 3, -4);
+  S.add(rim);
+  const glow = new THREE.PointLight(RGB, 4.5, 2.8, 2);
   glow.position.set(0.1, 0.2, 0);
-  S.add(glow);
-  const fill = new THREE.PointLight(0xffffff, 0.9, 2.8);
-  fill.position.set(0.3, 0.5, 0.2);
+  const top = new THREE.PointLight(RGB, 3.5, 2.2, 2);
+  top.position.set(-0.2, 0.85, -0.3);
+  const low = new THREE.PointLight(RGB, 3.2, 2.2, 2);
+  low.position.set(-0.05, -0.45, 0.4);
+  S.add(glow, top, low);
+  const fill = new THREE.PointLight(0xffffff, 0.45, 2.6, 2);
+  fill.position.set(0.3, 0.5, 0.4);
   S.add(fill);
-  // a soft dark ellipse under the case = its shadow on the floor
+  // FLOOR: a flat dark colour (lights do not change it, like a studio backdrop) +
+  // an invisible "shadow catcher" on top that only shows the real shadow of the PC
+  const floor = new THREE.Mesh(
+    new THREE.PlaneGeometry(40, 40),
+    new THREE.MeshBasicMaterial({ color: LIN(0x121317) }),
+  );
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.y = -1.156;
+  S.add(floor);
+  const catcher = new THREE.Mesh(
+    new THREE.PlaneGeometry(12, 12),
+    new THREE.ShadowMaterial({ opacity: 0.7 }),
+  );
+  catcher.rotation.x = -Math.PI / 2;
+  catcher.position.y = -1.152;
+  catcher.receiveShadow = true;
+  S.add(catcher);
+  const grid = new THREE.GridHelper(40, 160, LIN(0x3a3e47), LIN(0x24272e));
+  grid.position.y = -1.15;
+  grid.renderOrder = -1; // grid first, then the shadows are drawn over it
+  grid.material.transparent = true;
+  grid.material.opacity = 0.7;
+  S.add(grid);
+  // a soft dark patch right under the case = contact shadow (makes it sit ON the floor)
   const sh = new THREE.Mesh(
     new THREE.CircleGeometry(1.25, 48),
-    new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.16 }),
+    new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.5, depthWrite: false }),
   );
   sh.rotation.x = -Math.PI / 2;
-  sh.position.y = -1.14;
-  sh.scale.set(0.8, 1.15, 1);
+  sh.position.y = -1.145;
+  sh.scale.set(0.75, 1.1, 1);
   S.add(sh);
-  T = { R, S, C, O, glow, slots: {}, tw: [] };
+  /*
+   * POST-PROCESSING (if the add-ons loaded):
+   *   RenderPass draws the scene into an image, UnrealBloomPass makes bright things
+   *   (RGB strips, fan rings) bleed a soft glow around them, GammaCorrection fixes the colours.
+   */
+  let FX = null;
+  if (THREE.EffectComposer && THREE.UnrealBloomPass) {
+    // HalfFloat = high precision image, so dark colours do not get blocky/banded
+    FX = new THREE.EffectComposer(
+      R,
+      new THREE.WebGLRenderTarget(256, 256, { type: THREE.HalfFloatType }),
+    );
+    FX.addPass(new THREE.RenderPass(S, C));
+    FX.bloom = new THREE.UnrealBloomPass(new THREE.Vector2(256, 256), 1.15, 0.55, 0.88);
+    FX.addPass(FX.bloom);
+    FX.addPass(new THREE.ShaderPass(THREE.GammaCorrectionShader));
+  }
+  T = { R, S, C, O, FX, glow, rgbL: [glow, top, low], slots: {}, tw: [] };
   const st = $("#stage"),
     // when the 3D box changes size (window resize, phone), resize the drawing to match
     ro = new ResizeObserver(() => {
@@ -703,6 +827,10 @@ function init3D() {
         h = c.clientHeight;
       if (!w || !h) return;
       R.setSize(w, h, false);
+      if (FX) {
+        FX.setPixelRatio(Math.min(R.getPixelRatio(), 1.5)); // a little lighter on phones
+        FX.setSize(w, h);
+      }
       C.aspect = w / h;
       C.zoom = w < 520 ? 0.78 : 1;
       C.updateProjectionMatrix();
@@ -735,16 +863,19 @@ function init3D() {
       t.g.position.set(t.o[0] * f, t.o[1] * f, t.o[2] * f);
       if (p > 0 && !t.f) {
         t.f = 1;
-        glow.intensity = 2.6;
+        glow.intensity = 9;
       }
     }
     T.tw = T.tw.filter((t) => now < t.t0 + t.d);
-    glow.intensity += (0.6 - glow.intensity) * 0.06;
+    glow.intensity += (4.5 - glow.intensity) * 0.06;
+    // rainbow RGB: move the hue a little every frame (one full circle every ~8 s)
+    if (look.rgb === "rainbow" && !RM) applyRGB(new THREE.Color().setHSL((now / 8000) % 1, 1, 0.55));
     S.traverse((o) => {
       if (o.userData.spin) o.rotation.z += dt * (RM ? 0 : 7);
     });
     O.update();
-    R.render(S, C);
+    if (T.FX) T.FX.render();
+    else R.render(S, C);
   };
   requestAnimationFrame(loop);
   $("#ld").style.opacity = 0;
@@ -784,8 +915,15 @@ function place(k, delay = 0, instant) {
     inner.rotation.z = Math.PI / 2;
     inner.position.set(0.1, -0.05, 0);
   }
+  // shadows: every solid part casts and receives them (see-through glass does not)
+  g.traverse((o) => {
+    if (!o.isMesh) return;
+    o.castShadow = !o.material.transparent;
+    o.receiveShadow = true;
+  });
   T.S.add(g);
   T.slots[k] = g;
+  if (look.rgb === "rainbow") applyRGB(new THREE.Color(RGB)); // new part: give it the current colour
   if (instant) return;
   g.visible = false;
   // start the fly-in: the case rises from below, other parts slide in from the right
@@ -801,19 +939,29 @@ function bump(k) {
   if (T && T.slots[k] && !RM)
     T.tw.push({ g: T.slots[k], t0: performance.now(), d: 450, o: [0.18, 0.1, 0], bump: 1 });
 }
-// setRGB("cyan"): changes the RGB colour of every glowing material and the glow light
+// setRGB("cyan"): changes the RGB colour of every glowing material and the RGB lights
 function setRGB(id) {
   look.rgb = id;
   RGB = RGBS.find((r) => r[0] === id)[1];
   save();
-  if (!T) return;
-  T.glow.color.setHex(RGB);
+  if (T) applyRGB(new THREE.Color(RGB));
+}
+/*
+ * applyRGB(colour): paints the colour on everything marked as RGB:
+ *   userData.rgb  = glowing parts (strips, fan rings): colour + glow
+ *   userData.rgbE = frosted fan blades: only their glow, the blade itself stays white
+ * and on the 3 RGB lights inside the case. Used by setRGB and every frame for "rainbow".
+ */
+function applyRGB(col) {
+  RGB = col.getHex();
+  const lin = col.clone().convertSRGBToLinear();
+  T.rgbL.forEach((l) => l.color.copy(col));
   T.S.traverse((o) => {
     const m = o.material;
-    if (m && m.userData.rgb) {
-      m.color.copy(LIN(RGB));
-      m.emissive.copy(LIN(RGB));
-    }
+    if (!m || !m.userData) return;
+    if (m.userData.rgb) {
+      m.emissive.copy(lin);
+    } else if (m.userData.rgbE) m.emissive.copy(lin);
   });
 }
 // loadBuild(parts, stagger): loads a whole build (e.g. a ready build) and animates every part in one after another
