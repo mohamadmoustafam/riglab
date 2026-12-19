@@ -214,6 +214,115 @@ function meshTexture(kind = "hex") {
   return (meshTex[kind] = t);
 }
 /*
+ * Canvas textures (drawn once with the 2D canvas, then put on 3D surfaces):
+ *   pcbTexture()     the motherboard: copper traces, white print, screw holes
+ *   sleeveTexture()  braided cable sleeve stripes
+ *   labelTexture(t)  white text on transparent, e.g. "RTX 4090" on the side of the card
+ */
+const TEX = {};
+function pcbTexture() {
+  if (TEX.pcb) return TEX.pcb;
+  const c = document.createElement("canvas");
+  c.width = c.height = 1024;
+  const x = c.getContext("2d");
+  x.fillStyle = "#15171b";
+  x.fillRect(0, 0, 1024, 1024);
+  // fine noise so the board is not one flat colour
+  for (let i = 0; i < 9000; i++) {
+    x.fillStyle = `rgba(255,255,255,${Math.random() * 0.025})`;
+    x.fillRect(Math.random() * 1024, Math.random() * 1024, 2, 2);
+  }
+  // traces: thin lines that only turn at 45/90 degrees, like a real PCB
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  x.lineCap = "round";
+  for (let i = 0; i < 260; i++) {
+    let px = rnd() * 1024,
+      py = rnd() * 1024;
+    x.strokeStyle = `rgba(${rnd() < 0.5 ? "70,78,92" : "52,58,68"},${0.55 + rnd() * 0.4})`;
+    x.lineWidth = rnd() < 0.85 ? 1.6 : 3.2;
+    x.beginPath();
+    x.moveTo(px, py);
+    for (let k = 0; k < 4; k++) {
+      const d = [[1, 0], [0, 1], [1, 1], [1, -1], [-1, 0], [0, -1]][(rnd() * 6) | 0],
+        L = 20 + rnd() * 140;
+      px += d[0] * L;
+      py += d[1] * L;
+      x.lineTo(px, py);
+    }
+    x.stroke();
+    x.fillStyle = "#6b6f78";
+    x.beginPath();
+    x.arc(px, py, 2.6, 0, 7);
+    x.fill();
+  }
+  // white silkscreen: little component outlines and text
+  x.strokeStyle = "rgba(230,232,236,.55)";
+  x.fillStyle = "rgba(230,232,236,.6)";
+  x.lineWidth = 1.5;
+  x.font = "bold 15px sans-serif";
+  for (let i = 0; i < 60; i++) {
+    const a = rnd() * 980,
+      b = rnd() * 980;
+    if (rnd() < 0.6) x.strokeRect(a, b, 10 + rnd() * 26, 6 + rnd() * 14);
+    else x.fillText(["R12", "C47", "U3", "Q8", "L2", "JP1", "CPU_FAN", "SYS_FAN", "M.2"][(rnd() * 9) | 0], a, b);
+  }
+  // screw holes with a silver ring
+  for (const [a, b] of [[40, 40], [984, 40], [40, 984], [984, 984], [512, 40], [512, 984], [40, 512]]) {
+    x.fillStyle = "#b9bdc4";
+    x.beginPath();
+    x.arc(a, b, 18, 0, 7);
+    x.fill();
+    x.fillStyle = "#050506";
+    x.beginPath();
+    x.arc(a, b, 10, 0, 7);
+    x.fill();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.encoding = THREE.sRGBEncoding;
+  t.anisotropy = 4;
+  return (TEX.pcb = t);
+}
+function sleeveTexture() {
+  if (TEX.sleeve) return TEX.sleeve;
+  const c = document.createElement("canvas");
+  c.width = 64;
+  c.height = 16;
+  const x = c.getContext("2d");
+  x.fillStyle = "#0d0e10";
+  x.fillRect(0, 0, 64, 16);
+  // diagonal braid
+  for (let i = -16; i < 80; i += 6) {
+    x.strokeStyle = "rgba(120,125,135,.35)";
+    x.lineWidth = 2;
+    x.beginPath();
+    x.moveTo(i, 0);
+    x.lineTo(i + 16, 16);
+    x.stroke();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.encoding = THREE.sRGBEncoding;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(40, 1);
+  return (TEX.sleeve = t);
+}
+function labelTexture(text) {
+  const k = "lab" + text;
+  if (TEX[k]) return TEX[k];
+  const c = document.createElement("canvas");
+  c.width = 512;
+  c.height = 96;
+  const x = c.getContext("2d");
+  x.fillStyle = "#fff";
+  x.font = "bold 64px 'Segoe UI', Arial, sans-serif";
+  x.textAlign = "center";
+  x.textBaseline = "middle";
+  x.fillText(text, 256, 50);
+  const t = new THREE.CanvasTexture(c);
+  t.encoding = THREE.sRGBEncoding;
+  return (TEX[k] = t);
+}
+/*
  * MAKE.<category>(product) builds the 3D Group for one part.
  * place() (below) calls e.g. MAKE.gpu(theChosenGpu) and puts the result in the scene.
  * The numbers are positions/sizes in the case units described at the top.
@@ -230,9 +339,9 @@ const MAKE = {
   case(o) {
     const g = new THREE.Group(),
       col = COLORS.find((c) => c[0] === look.color),
-      m = M(col[2], { roughness: 0.62, metalness: 0.25 }),
+      m = M(col[2], { roughness: 0.55, metalness: 0.25, envMapIntensity: 0.3 }),
       light = look.color === "white" || look.color === "sand",
-      inner = M(light ? 0xd5d6d9 : 0x101216, { roughness: 0.85 }),
+      inner = M(light ? 0xbfc1c5 : 0x101216, { roughness: 0.85, envMapIntensity: 0.3 }),
       dual = !!o.dual,
       X0 = dual ? -1.04 : -0.52,
       W = 0.52 - X0,
@@ -250,15 +359,17 @@ const MAKE = {
             roughness: 0.04,
             metalness: 0.1,
             clearcoat: 1,
+            envMapIntensity: 1.8,
             depthWrite: false,
           })
         : new THREE.MeshPhysicalMaterial({
             color: 0xf4f8ff,
             transparent: true,
-            opacity: 0.07,
+            opacity: 0.09,
             roughness: 0,
             metalness: 0.1,
             clearcoat: 1,
+            envMapIntensity: 1.8, // glass shows the studio reflected in it
             depthWrite: false,
           });
     // mesh(): a perforated panel material (4000D uses triangles, the others round holes)
@@ -423,10 +534,11 @@ const MAKE = {
   // MOTHERBOARD: the board itself + heatsinks (hs), CPU socket, RAM slots, PCIe slot, chipset. Better boards (tier 3+) get lit heatsinks.
   board(o) {
     const g = new THREE.Group(),
-      hs = MET(o.tier >= 3 ? 0x9a9fa6 : 0x50555c),
+      hs = MET(o.tier >= 3 ? 0xb9bdc4 : 0x50555c, 0.32),
       blk = M(0x0c0d0f),
       gold = MET(0xc9a44a, 0.3);
-    box(0.03, 1.25, 1.15, M(0x1a2420, { roughness: 0.75 }), -0.46, 0.28, -0.3, g);
+    // the board itself: black PCB with the drawn traces (pcbTexture) on it
+    box(0.03, 1.25, 1.15, M(0xffffff, { map: pcbTexture(), roughness: 0.55, metalness: 0.2 }), -0.46, 0.28, -0.3, g);
     for (let i = 0; i < 5; i++) box(0.07, 0.1, 0.012, hs, -0.41, 0.85, -0.72 + i * 0.045, g);
     rbox(0.07, 0.04, 0.24, 0.01, hs, -0.41, 0.83, -0.63, g);
     for (let i = 0; i < 5; i++) box(0.07, 0.012, 0.1, hs, -0.41, 0.45 + i * 0.06, -0.79, g);
@@ -606,6 +718,23 @@ const MAKE = {
       box(0.021, 0.12, 0.008, M(0x111214), -0.43, 0.12, -0.985 + i * 0.015, g);
     box(0.025, 0.012, L * 0.6, MET(0xc9a44a, 0.3), -0.44, 0.15, zc - L * 0.1, g);
     box(0.04, 0.03, 0.06, M(0x111214), -0.2, 0.165, zc + L * 0.15, g);
+    // the model name on the side facing the glass, glowing white like real cards
+    const nm = ((o.name || "").match(/(RTX|RX|Arc)\s?[A-Z]?\d+\w*(\s?(Ti|XTX|XT|SUPER))?/i) || [""])[0].toUpperCase();
+    if (nm) {
+      const lab = new THREE.Mesh(
+        new THREE.PlaneGeometry(L * 0.42, L * 0.08),
+        new THREE.MeshBasicMaterial({ map: labelTexture(nm), transparent: true, color: 0xe8ecf5 }),
+      );
+      lab.rotation.y = Math.PI / 2;
+      lab.position.set(-0.1365, 0.09, zc + L * 0.18);
+      g.add(lab);
+    }
+    // backplate with vent slots (top side), and the metal frame lines around the fans
+    rbox(0.3, 0.008, L * 0.98, 0.004, MET(0x2b2e34, 0.35), -0.29, 0.162, zc, g);
+    for (let i = 0; i < 6; i++)
+      box(0.16, 0.003, 0.012, M(0x050506), -0.3, 0.1665, zc + L * 0.3 + (i - 2.5) * 0.03, g);
+    rbox(0.3, 0.012, 0.012, 0.004, MET(0x9a9ea5, 0.25), -0.29, 0.016, zc - L / 2 + 0.01, g);
+    rbox(0.3, 0.012, 0.012, 0.004, MET(0x9a9ea5, 0.25), -0.29, 0.016, zc + L / 2 - 0.01, g);
     const n = L > 0.95 ? 3 : 2;
     for (let i = 0; i < n; i++) {
       const w = new THREE.Group(),
@@ -646,7 +775,7 @@ const MAKE = {
       for (let j = 0; j < 3; j++)
         box(0.06, 0.04, 0.012, M(0x0a0b0d), -0.25 + i * 0.12, -0.76 - j * 0.06, -0.248, g);
     if (!thumb && !find("case", build.case).dual) {
-      const sl = M(0x111214, { roughness: 0.8 }),
+      const sl = M(0xffffff, { map: sleeveTexture(), roughness: 0.75 }), // braided sleeve
         sa = EM(0.45);
       cable(
         [
@@ -770,15 +899,53 @@ function init3D() {
   const fill = new THREE.PointLight(0xffffff, 0.45, 2.6, 2);
   fill.position.set(0.3, 0.5, 0.4);
   S.add(fill);
-  // FLOOR: a flat dark colour (lights do not change it, like a studio backdrop) +
-  // an invisible "shadow catcher" on top that only shows the real shadow of the PC
+  /*
+   * FLOOR = 3 layers, like a glossy studio floor:
+   *   floor  = flat dark colour far away (lights do not change it)
+   *   mirror = a real mirror (THREE.Reflector) near the PC, so the PC is reflected in it
+   *   shade  = a dark see-through layer over the mirror: the reflection is faint near the
+   *            PC and disappears further away (its alpha comes from a round gradient)
+   */
   const floor = new THREE.Mesh(
     new THREE.PlaneGeometry(40, 40),
     new THREE.MeshBasicMaterial({ color: LIN(0x121317) }),
   );
   floor.rotation.x = -Math.PI / 2;
-  floor.position.y = -1.156;
+  floor.position.y = -1.162;
   S.add(floor);
+  if (THREE.Reflector) {
+    const mirror = new THREE.Reflector(new THREE.CircleGeometry(7, 64), {
+      textureWidth: 512,
+      textureHeight: 512,
+      color: 0x8a8d94,
+      multisample: 0,
+    });
+    mirror.rotation.x = -Math.PI / 2;
+    mirror.position.y = -1.159;
+    S.add(mirror);
+    const gc = document.createElement("canvas");
+    gc.width = gc.height = 256;
+    const gx = gc.getContext("2d"),
+      rg = gx.createRadialGradient(128, 128, 0, 128, 128, 128);
+    rg.addColorStop(0, "#a8a8a8"); // grey = partly see-through -> reflection visible
+    rg.addColorStop(0.45, "#e6e6e6");
+    rg.addColorStop(1, "#fff"); // white = solid -> no reflection
+    gx.fillStyle = rg;
+    gx.fillRect(0, 0, 256, 256);
+    const shade = new THREE.Mesh(
+      new THREE.CircleGeometry(7.02, 64),
+      new THREE.MeshBasicMaterial({
+        color: LIN(0x121317),
+        transparent: true,
+        alphaMap: new THREE.CanvasTexture(gc),
+        depthWrite: false,
+      }),
+    );
+    shade.rotation.x = -Math.PI / 2;
+    shade.position.y = -1.157;
+    shade.renderOrder = -2;
+    S.add(shade);
+  }
   const catcher = new THREE.Mesh(
     new THREE.PlaneGeometry(12, 12),
     new THREE.ShadowMaterial({ opacity: 0.7 }),

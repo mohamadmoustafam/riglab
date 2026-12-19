@@ -548,7 +548,7 @@ const payName = (id) => (PAY.find((p) => p.id === id) || PAY[0]).name;
  */
 const COLORS = [
   ["black", "Black", 0x1c1e22, "#1c1e22"],
-  ["white", "White", 0x9ea2a9, "#e6e7ea"],
+  ["white", "White", 0x92969d, "#e6e7ea"],
   ["gun", "Gunmetal", 0x4a4f57, "#4a4f57"],
   ["sand", "Sand", 0xa89a83, "#c9bba3"],
   ["red", "Racing red", 0x9b1c1c, "#9b1c1c"],
