@@ -3051,3 +3051,27 @@ html:not(.hasvt)[data-dir="back"] [data-view].on {
 #featBand h2 {
   margin-bottom: 22px;
 }
+/* slingshot password (js/slingshot.js): overlay with the rubber band and the flying dots */
+.sling {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 200;
+  overflow: hidden;
+}
+.sling svg {
+  position: absolute;
+  inset: 0;
+}
+.sling .band {
+  fill: none;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.sling span {
+  position: absolute;
+  left: 0;
+  top: 0;
+  white-space: pre;
+  will-change: transform;
+}

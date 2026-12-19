@@ -202,6 +202,17 @@ $("#authf").addEventListener("submit", async (e) => {
   // first the simple checks in the browser
   if (up && !nm) return fail("Enter your name.");
   if (!/^\S+@\S+\.\S+$/.test(em)) return fail("Enter a valid email address.");
+  // creating an account with a weak password (strength under "Good"): the slingshot
+  // throws it off the page (js/slingshot.js), then the error explains what to use
+  if (up && strength(pw) < 3) {
+    b.disabled = true;
+    await slingshot($("#ap"));
+    $("#ap").focus();
+    return fail(
+      "Too weak, so it got thrown out! Use 10+ characters with upper & lower case, a number and a symbol.",
+      true,
+    );
+  }
   if (pw.length < 6) return fail("Password must be at least 6 characters.", true);
   // "checking" state: spinner in the button, the padlock wiggles, a light sweeps over the password box
   b.innerHTML = '<span class="spin"></span>';

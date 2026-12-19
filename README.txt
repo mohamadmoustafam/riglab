@@ -26,6 +26,7 @@ js/            all the behaviour (JavaScript only), one file per part:
   product.js     one product's page
   cart.js        cart and checkout
   payment.js     the Visa/Mastercard steps (demo, nothing is charged)
+  slingshot.js   the slingshot that throws weak passwords off the page
   account.js     sign in / create account and My orders
   admin.js       the admin dashboard
   main.js        page switching (router) and start-up - loaded last
