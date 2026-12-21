@@ -213,7 +213,19 @@ $("#authf").addEventListener("submit", async (e) => {
       true,
     );
   }
-  if (pw.length < 6) return fail("Password must be at least 6 characters.", true);
+  // signing in with a wrong password: the same slingshot throws it off the page, then the error shows
+  const wrongPw = async (m) => {
+    pf.classList.remove("checking");
+    lock.className = "lock";
+    await slingshot($("#ap"));
+    fail(m, true);
+    $("#ap").focus();
+  };
+  if (pw.length < 6) {
+    if (up || !pw) return fail("Password must be at least 6 characters.", true);
+    b.disabled = true;
+    return wrongPw("Wrong password. Check it and try again.");
+  }
   // "checking" state: spinner in the button, the padlock wiggles, a light sweeps over the password box
   b.innerHTML = '<span class="spin"></span>';
   b.disabled = true;
@@ -227,7 +239,8 @@ $("#authf").addEventListener("submit", async (e) => {
       j = await api(up ? "register" : "login", { name: nm, email: em, password: pw });
     } catch (err) {
       await wait;
-      return fail(err.message, /password/i.test(err.message));
+      const bad = /password/i.test(err.message);
+      return bad && !up ? wrongPw(err.message) : fail(err.message, bad);
     }
     await wait;
     pf.classList.remove("checking");
@@ -275,7 +288,7 @@ $("#authf").addEventListener("submit", async (e) => {
     name = a.name;
   }
   await wait;
-  if (!ok) return fail("Wrong password. Check it and try again.", true);
+  if (!ok) return wrongPw("Wrong password. Check it and try again.");
   // correct: padlock opens and turns green, then the welcome animation, then go to the right page
   pf.classList.remove("checking");
   pf.classList.add("good");

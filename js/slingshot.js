@@ -1,7 +1,7 @@
 /*
- * slingshot.js - the "slingshot" password field on Create account (#login).
+ * slingshot.js - the "slingshot" password field on the sign-in page (#login).
  *
- * When someone tries to create an account with a weak password, the field acts
+ * When someone signs in with a wrong password, or creates an account with a weak one, the field acts
  * like a slingshot: the password dots gather in the middle, the bottom edge of the
  * box stretches down like a rubber band, then it lets go and the dots are thrown
  * up and off the page. The box wobbles back and is left empty.
