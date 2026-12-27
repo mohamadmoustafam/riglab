@@ -15,7 +15,9 @@
  *   3. the outline of the R is drawn, then the R fills with colour from left to right
  *   4. the foot slides in, the swoosh sweeps around the R from left to right
  *   5. the whole logo glows, a light passes over it, the name "RigLab" appears letter by letter
- *   6. when the page is loaded, the logo flies and shrinks into its place in the top bar
+ *   6. first visit: the logo breaks into code characters that become a processor and
+ *      then the PC of the home page (js/journey.js). Next visits in the same tab:
+ *      when the page is loaded, the logo flies and shrinks into its place in the top bar
  *      ("FLIP": measure where it is, measure where it must go, animate the difference)
  *
  * If the user turned animations off in the system, there is no intro.
@@ -182,7 +184,7 @@ window.introDone = new Promise((ok) => (introDoneResolve = ok));
     // 6. leave once the animation is done and the page is ready (at most 2 s extra wait)
     const built = new Promise((ok) => setTimeout(ok, 2900));
     const loaded = new Promise((ok) => (document.readyState === "complete" ? ok() : addEventListener("load", ok, { once: true })));
-    built.then(() => Promise.race([loaded, new Promise((ok) => setTimeout(ok, 2000))])).then(flyHome);
+    built.then(() => Promise.race([loaded, new Promise((ok) => setTimeout(ok, 2000))])).then(goOn);
   }
   // start after the scripts are read, or after 1.5 s at most (slow internet)
   let started = false;
@@ -194,6 +196,44 @@ window.introDone = new Promise((ok) => (introDoneResolve = ok));
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start, { once: true });
   else start();
   setTimeout(start, 1500);
+
+  /*
+   * goOn(): the logo is finished, what now?
+   *   - first time in this tab, on the home page -> the journey logo -> processor -> PC
+   *   - otherwise (or if this device cannot show it) -> the logo flies to the top bar
+   */
+  let journey = null;
+  function goOn() {
+    if (finished) return;
+    let seen = null;
+    try {
+      seen = sessionStorage.getItem("riglab-journey");
+    } catch (e) {}
+    try {
+      if (!seen && typeof prepareJourney === "function") journey = prepareJourney(box, name);
+    } catch (e) {
+      journey = null;
+    }
+    if (!journey) return flyHome();
+    journey.ready.then(
+      () => {
+        if (finished) return;
+        finished = true;
+        try {
+          sessionStorage.setItem("riglab-journey", "1");
+        } catch (e) {}
+        journey.play(() => {
+          intro.remove();
+          document.body.classList.remove("introing");
+          introDoneResolve(true); // true = the 3D PC is already in place
+        });
+      },
+      () => {
+        journey = null;
+        flyHome();
+      },
+    );
+  }
 
   function flyHome() {
     if (finished) return;
@@ -230,7 +270,7 @@ window.introDone = new Promise((ok) => (introDoneResolve = ok));
 
   // Click / tap anywhere: jump every animation to its end, then fly to the top bar
   intro.addEventListener("click", () => {
-    if (finished) return;
+    if (finished) return journey && journey.skip();
     if (!started) {
       started = true;
       play();

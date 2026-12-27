@@ -202,7 +202,8 @@ updAcc();
 finder();
 route();
 // the PC flies together part by part when the intro logo leaves (window.introDone is in intro.js)
-window.introDone.then(() => loadBuild(build, true));
+// pcReady = true: the opening animation already built it (js/journey.js), so it stays as it is
+window.introDone.then((pcReady) => pcReady || loadBuild(build, true));
 /*
  * 4. syncServer(): if we are running on XAMPP, load the real data from PHP/MySQL:
  *    the signed-in user, every product's price and stock, the admin-added

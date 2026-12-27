@@ -1133,12 +1133,13 @@ function applyRGB(col) {
   });
 }
 // loadBuild(parts, stagger): loads a whole build (e.g. a ready build) and animates every part in one after another
-function loadBuild(parts, stagger) {
+// instant = true -> all the parts are simply there, no animation (used by js/journey.js)
+function loadBuild(parts, stagger, instant) {
   build = { ...parts };
   save();
   renderBuilder();
   ["case", "board", "cpu", "cooler", "ram", "ssd", "gpu", "psu"].forEach((k, i) =>
-    place(k, stagger ? i * 170 : 0),
+    place(k, stagger ? i * 170 : 0, instant),
   );
 }
 /*

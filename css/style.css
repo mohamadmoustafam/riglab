@@ -760,6 +760,36 @@ select:focus-visible {
   letter-spacing: 0.08em;
   color: var(--ink);
 }
+/* the journey after the logo (js/journey.js): night sky, 3D canvas */
+.introNight,
+.introGl {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.introNight {
+  background: radial-gradient(75% 60% at 50% 42%, #10307e, #091a4a 55%, #050e2b);
+  clip-path: circle(0);
+}
+.introLogo,
+.introName {
+  z-index: 1;
+}
+.introName {
+  position: relative;
+}
+.introGl {
+  z-index: 2;
+}
+.introSkip {
+  position: absolute;
+  z-index: 3;
+  top: max(18px, env(safe-area-inset-top));
+  right: 20px;
+  font-size: 14px;
+  color: #b6ccf5;
+}
 body.introing {
   overflow: hidden;
 }
